@@ -74,6 +74,7 @@ class Task:
     ow: int | None
     oh: int | None
     of: str
+    plain: bool
 
     @classmethod
     def from_args(cls) -> Self:
@@ -160,6 +161,7 @@ class Task:
             ow=args.ow or Config().visuals.ow,
             oh=args.oh or Config().visuals.oh,
             of=args.of or Config().visuals.of,
+            plain=args.plain or Config().visuals.plain,
 
             ffmpeg_path=args.ffmpeg_path,
             ffprobe_path=args.ffprobe_path,

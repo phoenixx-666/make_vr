@@ -222,14 +222,21 @@ def make_video(task: Task):
             input_index += len(inputs)
         else:
             suffix = '' if len(segments) == 1 else str(segment_index)
-            ffmpeg_command.inputs.append(['-f', 'lavfi', '-i', Filter('color',
-                                                                      color='black',
-                                                                      s=f'{(task.ow or SIDE) * 2}x{task.oh or SIDE}',
-                                                                      r=fps).render()])
+            k = input_index
+            if not task.plain:
+                ffmpeg_command.inputs.append([
+                    '-f', 'lavfi', '-i',
+                    Filter(
+                        'color',
+                        color='black',
+                        s=f'{(task.ow or SIDE) * 2}x{task.oh or SIDE}',
+                        r=fps
+                    ).render()
+                ])
+                k += 1
 
             all_inputs = (left_inputs, right_inputs) = [], []
             audio_inputs = []
-            k = input_index + 1
             for i in range(2):
                 for input in (segment.left, segment.right)[i]:
                     ffmpeg_command.inputs.append(['-i', input])
@@ -271,15 +278,18 @@ def make_video(task: Task):
                         all_filters[i].append(Filter('split'))
                         all_outputs[i].append(f'filler_end_raw{suffix}')
 
-            v360 = Filter('v360', 'fisheye', task.of, 'lanc',
-                          iv_fov=segment.iv_fov,
-                          ih_fov=segment.ih_fov,
-                          h_fov=task.oh_fov,
-                          v_fov=task.ov_fov,
-                          alpha_mask=1,
-                          w=task.ow or SIDE,
-                          h=task.oh or SIDE)
-            filters = [Filter(filter_str) for filter_str in segment.extra_video_filter] + [v360]
+            filters = [Filter(filter_str) for filter_str in segment.extra_video_filter]
+            if not task.plain:
+                filters.append(Filter('v360', 'fisheye', task.of, 'lanc',
+                                      iv_fov=segment.iv_fov,
+                                      ih_fov=segment.ih_fov,
+                                      h_fov=task.oh_fov,
+                                      v_fov=task.ov_fov,
+                                      alpha_mask=1,
+                                      w=task.ow or SIDE,
+                                      h=task.oh or SIDE))
+            if not filters:
+                filters.append(Filter('null'))
 
             filter_seqs.extend([
                 FilterSeq(left_input_str, left_outputs, left_filters),
@@ -293,9 +303,16 @@ def make_video(task: Task):
             filter_seqs.extend([
                 FilterSeq([f'left_raw{suffix}'], [f'left{suffix}'], filters),
                 FilterSeq([f'right_raw{suffix}'], [f'right{suffix}'], filters),
-                FilterSeq([f'left{suffix}', f'right{suffix}'], [f'overlay{suffix}'], [Filter('hstack', inputs=2)]),
-                video_fs := FilterSeq([f'{input_index}:v:0', f'overlay{suffix}'], [f'video{suffix}'], [Filter('overlay')])
             ])
+            if task.plain:
+                filter_seqs.extend([
+                    video_fs := FilterSeq([f'left{suffix}', f'right{suffix}'], [f'video{suffix}'], [Filter('hstack', inputs=2)]),
+                ])
+            else:
+                filter_seqs.extend([
+                    FilterSeq([f'left{suffix}', f'right{suffix}'], [f'overlay{suffix}'], [Filter('hstack', inputs=2)]),
+                    video_fs := FilterSeq([f'{input_index}:v:0', f'overlay{suffix}'], [f'video{suffix}'], [Filter('overlay')])
+                ])
 
             fade_in = segment.fade[0]
             fade_out = segment.fade[1] if len(segment.fade) >= 2 else segment.fade[0]

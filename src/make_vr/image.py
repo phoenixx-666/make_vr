@@ -28,29 +28,49 @@ def make_image(task: Task):
     if task.overwrite or not task.do_print:
         ffmpeg_command.general_params.extend(['-y'])
 
+    if not task.plain:
+        ffmpeg_command.inputs.extend([
+            ['-f', 'lavfi', '-i', Filter(
+                'color',
+                color='black',
+                s=f'{(task.ow or SIDE) * 2}x{task.oh or SIDE}').render()
+            ],
+        ])
     ffmpeg_command.inputs.extend([
-        ['-f', 'lavfi', '-i', Filter('color',
-                                     color='black',
-                                     s=f'{(task.ow or SIDE) * 2}x{task.oh or SIDE}').render()],
         ['-i', (segment := task.segments[0]).left[0]],
         ['-i', segment.right[0]],
     ])
 
     filters = [Filter(filter_str) for filter_str in segment.extra_video_filter]
-    filters.append(Filter('v360', 'fisheye', task.of, 'lanc',
-                          iv_fov=segment.iv_fov,
-                          ih_fov=segment.ih_fov,
-                          h_fov=task.oh_fov,
-                          v_fov=task.ov_fov,
-                          alpha_mask=1,
-                          w=task.ow or SIDE,
-                          h=task.oh or SIDE))
-    ffmpeg_command.filter_graph = FilterGraph([
-        FilterSeq(['1:v:0'], ['left'], filters),
-        FilterSeq(['2:v:0'], ['right'], filters),
-        FilterSeq(['left', 'right'], ['overlay'], [Filter('hstack', inputs=2)]),
-        FilterSeq(['0:v:0', 'overlay'], ['photo'], [Filter('overlay')]),
-    ])
+    if not task.plain:
+        filters.append(Filter(
+            'v360', 'fisheye', task.of, 'lanc',
+            iv_fov=segment.iv_fov,
+            ih_fov=segment.ih_fov,
+            h_fov=task.oh_fov,
+            v_fov=task.ov_fov,
+            alpha_mask=1,
+            w=task.ow or SIDE,
+            h=task.oh or SIDE
+        ))
+    if not filters:
+        filters.append(Filter('null'))
+
+    filter_seqs = [
+        FilterSeq(['0:v:0'], ['left'], filters),
+        FilterSeq(['1:v:0'], ['right'], filters),
+    ]
+    if task.plain:
+        filter_seqs.extend([
+            FilterSeq(['left', 'right'], ['photo'], [Filter('hstack', inputs=2)])
+        ])
+    else:
+        filter_seqs.extend([
+            FilterSeq(['left', 'right'], ['overlay'], [Filter('hstack', inputs=2)]),
+            FilterSeq(['0:v:0', 'overlay'], ['photo'], [Filter('overlay')]),
+        ])
+
+    ffmpeg_command.filter_graph = FilterGraph(filter_seqs)
 
     if task.do_print:
         ffmpeg_command.print()

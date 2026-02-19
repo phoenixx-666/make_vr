@@ -31,3 +31,4 @@ ovfov=180.0
 ow=4096
 oh=4096
 of="e"
+plain=false
