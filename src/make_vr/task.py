@@ -7,9 +7,27 @@ from typing import Any, Self
 from .config import Config
 from .fs import validate_input_files
 from .shell import CLIArgs, terminate
+from .tools import merge_left
 
 
 __all__ = ['Task']
+
+
+def _load_config(config_name: str) -> dict:
+    try:
+        with open(config_name, 'rb') as f:
+            config_data = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        terminate(f'Error while reading config: {e}')
+
+    if 'include' in config_data:
+        includes = config_data['include']
+        if isinstance(includes, str):
+            includes = [includes]
+        for include in includes:
+            merge_left(config_data, _load_config(include))
+
+    return config_data
 
 
 @dataclass
@@ -88,11 +106,7 @@ class Task:
             load_config = os.path.isfile(config_name)
 
         if load_config:
-            try:
-                with open(config_name, 'rb') as f:
-                    config_data = tomllib.load(f)
-            except (IOError, OSError, tomllib.TOMLDecodeError) as e:
-                terminate(f'Error while reading config: {e}')
+            config_data = _load_config(config_name)
             Config().load(config_data)
 
         arg_mult = _ArgsMultiplier(len((inputs := validate_input_files()).segments))

@@ -1,3 +1,5 @@
+include="base.cfg"  # Can be list of files
+
 [defaults]
 
 [defaults.options]

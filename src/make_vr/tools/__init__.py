@@ -9,6 +9,7 @@ from .types import NNFloat as _NNFLoat
 __all__ = [
     'with_each',
     'duration',
+    'merge_left',
     'Singleton',
     'SingletonModel',
     'ValidatedModel',
@@ -39,6 +40,15 @@ def duration(s: str | float | int) -> float:
     if isinstance(s, (float, int)):
         return _NNFLoat(s)
     return _NNFLoat(sum(float(seg) * (60.0 ** i) for i, seg in enumerate(reversed(s.split(':')))))
+
+
+def merge_left(dict1: dict, dict2: dict) -> dict:
+    for key, value in dict2.items():
+        if key not in dict1:
+            dict1[key] = value
+        elif isinstance(dict1[key], dict) and isinstance(value, dict):
+            merge_left(dict1[key], value)
+    return dict1
 
 
 class Singleton(type):
