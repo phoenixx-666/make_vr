@@ -31,25 +31,34 @@ class Metadata:
     fps: Fraction
     duration: float
     sample_rate: int
-    channel_layout: str
+    channel_layout: str | None
 
     def __init__(self, metadata: dict[str, Any]):
         try:
             streams = metadata['streams']
-            stream_type = 'video'
-            video_stream = next(filter(lambda stream: stream.get('codec_type') == stream_type, streams))
-            stream_type = 'audio'
-            audio_stream = next(filter(lambda stream: stream.get('codec_type') == stream_type, streams))
+            video_stream = next(filter(lambda stream: stream.get('codec_type') == 'video', streams), None)
+            audio_stream = next(filter(lambda stream: stream.get('codec_type') == 'audio', streams), None)
 
-            self.fps = Fraction(video_stream['r_frame_rate'])
-            self.duration = float(video_stream.get('duration', 0)) or \
-                sum([60.0 ** i * float(x) for i, x in enumerate(video_stream['tags']['DURATION'].split(':')[::-1])])
-            self.sample_rate = int(audio_stream['sample_rate'])
-            self.channel_layout = audio_stream['channel_layout']
+            if video_stream is None and audio_stream is None:
+                terminate('Unable to find any streams')
+            if video_stream is None:
+                self.fps = Fraction(0)
+                self.duration = float(audio_stream.get('duration', 0)) or \
+                    sum([60.0 ** i * float(x) for i, x in enumerate(audio_stream['tags']['DURATION'].split(':')[::-1])])
+            else:
+                self.fps = Fraction(video_stream['r_frame_rate'])
+                self.duration = float(video_stream.get('duration', 0)) or \
+                    sum([60.0 ** i * float(x) for i, x in enumerate(video_stream['tags']['DURATION'].split(':')[::-1])])
+            if audio_stream is None:
+                self.sample_rate = 0
+                self.channel_layout = None
+            else:
+                self.sample_rate = int(audio_stream['sample_rate'])
+                self.channel_layout = audio_stream['channel_layout']
         except KeyError as exc:
             terminate(f'Error reading metadata: lack of key "{exc.args[0]}"')
         except StopIteration:
-            terminate(f'Unable to find {stream_type} stream')
+            terminate('Unable to find video stream')
         except ZeroDivisionError:
             terminate('Incorrect frame rate value')
 

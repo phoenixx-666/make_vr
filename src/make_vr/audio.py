@@ -7,12 +7,11 @@ from numpy.typing import ArrayLike
 from scipy import signal
 from tqdm import tqdm
 
-from .filters import Filter, FilterSeq, FilterGraph, fts
+from .filters import Filter, FilterGraph, FilterSeq, fts
 from .shell import FFMpegCommand, info, success
 from .task import Task
 
-
-__all__ = ['get_samples', 'find_offset']
+__all__ = ['find_offset', 'get_samples']
 
 
 def get_samples(task: Task, segment: Task.Segment, param: str, duration: float, sample_rate: int) -> ArrayLike:
@@ -53,7 +52,7 @@ def get_samples(task: Task, segment: Task.Segment, param: str, duration: float, 
 
 
 def find_offset(audio1: ArrayLike, audio2: ArrayLike, rate: int) -> float:
-    info(f'Calculating offset between two videos...', end='')
+    info('Calculating offset between two videos...', end='')
     correlation = signal.correlate(audio2, audio1, mode='full')
     lags = signal.correlation_lags(audio2.size, audio1.size, mode='full')
     lag = lags[np.argmax(correlation)] / rate
