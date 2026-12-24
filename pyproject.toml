@@ -20,7 +20,7 @@ dependencies = [
 ]
 license = { file = "LICENSE" }
 authors = [
-  { name = "phoenixx-666", email = "phoenixx666@protonmail.com" }
+  { name = "phoenixx-666", email = "phoenixx-616@protonmail.com" }
 ]
 keywords = ["vr", "virtual reality", "3D", "stereoscopy", "photo", "video"]
 classifiers = [
