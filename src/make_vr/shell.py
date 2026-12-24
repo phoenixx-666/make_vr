@@ -106,6 +106,9 @@ class CLIArgs(argparse.Namespace, metaclass=Singleton):
         arg_group.add_argument('--ow', type=PosInt, help='Horizontal resolution of the single-eye part of the visual')
         arg_group.add_argument('--oh', type=PosInt, help='Vertical resolution of the single-eye part of the visual')
         arg_group.add_argument('--of', type=NEStr, help='Output format of the visual (equirectangular, flat, etc...)')
+        arg_group.add_argument('--plain', action='store_true',
+                               help='Plain concatenation of the left and right eye visuals without conversion. '
+                                    'Does not scale unless the corresponding extra filter is specified.')
 
         arg_group = parser.add_argument_group('Other options')
         arg_group.add_argument('--ffmpeg-path', type=NEStr, default='ffmpeg', help='Path to the ffmpeg executable')

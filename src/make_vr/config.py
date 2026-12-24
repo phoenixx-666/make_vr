@@ -41,6 +41,7 @@ class Config(ValidatedModel, metaclass=SingletonModel):
         ow: Optional[PosInt] = None
         oh: Optional[PosInt] = None
         of: NEStr = 'e'
+        plain: bool = False
 
     options: Options = Field(default_factory=Options)
     inputs: Inputs = Field(default_factory=Inputs)
