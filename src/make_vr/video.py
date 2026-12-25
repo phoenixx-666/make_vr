@@ -4,7 +4,7 @@ import datetime
 from fractions import Fraction
 import os
 import sys
-from typing import Any
+from typing import Any, cast
 
 import pexpect
 import pexpect.popen_spawn
@@ -238,7 +238,7 @@ def make_video(task: Task):
                     Filter(
                         'color',
                         color='black',
-                        s=f'{(task.ow or SIDE) * 2}x{task.oh or SIDE}',
+                        s=f'{(task.ow or SIDE) * 1 + int(not task.double)}x{(task.oh or SIDE) * (1 + int(task.double))}',
                         r=fps
                     ).render()
                 ])
@@ -257,7 +257,14 @@ def make_video(task: Task):
                     audio_inputs.append(k)
                     k += 1
 
-            all_input_str = left_input_str, right_input_str = [[f'{k}:v:0' for k in inputs] for inputs in (left_inputs, right_inputs)]
+            if task.double:
+                for input_str, inputs in zip((left_input_str := [], right_input_str := []), (left_inputs, right_inputs)):
+                    for k in inputs:
+                        filter_seqs.append(FilterSeq([f'{k}:v:0', f'{k}:v:1'], [oname := f'{k}v'], [Filter('hstack', inputs=2)]))
+                        cast(list, input_str).append(oname)
+            else:
+                left_input_str, right_input_str = [[f'{k}:v:0' for k in inputs] for inputs in (left_inputs, right_inputs)]
+            all_input_str = [left_input_str, right_input_str]
 
             # print(all_inputs)
             # print(all_input_str)
@@ -289,7 +296,7 @@ def make_video(task: Task):
 
             filters = [Filter(filter_str) for filter_str in segment.extra_video_filter]
             if not task.plain:
-                filters.append(Filter('v360', 'fisheye', task.of, 'lanc',
+                filters.append(Filter('v360', f'{"d" if task.double else ""}fisheye', task.of, 'lanc',
                                       iv_fov=segment.iv_fov,
                                       ih_fov=segment.ih_fov,
                                       h_fov=task.oh_fov,
@@ -313,13 +320,14 @@ def make_video(task: Task):
                 FilterSeq([f'left_raw{suffix}'], [f'left{suffix}'], filters),
                 FilterSeq([f'right_raw{suffix}'], [f'right{suffix}'], filters),
             ])
+            stack = 'v' if task.double else 'h'
             if task.plain:
                 filter_seqs.extend([
-                    video_fs := FilterSeq([f'left{suffix}', f'right{suffix}'], [f'video{suffix}'], [Filter('hstack', inputs=2)]),
+                    video_fs := FilterSeq([f'left{suffix}', f'right{suffix}'], [f'video{suffix}'], [Filter(f'{stack}stack', inputs=2)]),
                 ])
             else:
                 filter_seqs.extend([
-                    FilterSeq([f'left{suffix}', f'right{suffix}'], [f'overlay{suffix}'], [Filter('hstack', inputs=2)]),
+                    FilterSeq([f'left{suffix}', f'right{suffix}'], [f'overlay{suffix}'], [Filter(f'{stack}stack', inputs=2)]),
                     video_fs := FilterSeq([f'{input_index}:v:0', f'overlay{suffix}'], [f'video{suffix}'], [Filter('overlay')])
                 ])
 

@@ -109,6 +109,10 @@ class CLIArgs(argparse.Namespace, metaclass=Singleton):
         arg_group.add_argument('--plain', action='store_true',
                                help='Plain concatenation of the left and right eye visuals without conversion. '
                                     'Does not scale unless the corresponding extra filter is specified.')
+        arg_group.add_argument('--double', action='store_true',
+                               help='Every input file is expected to have two video streams, that are stacked horizontally before processing. '
+                                    'This is an option for certain 360 degrees cameras that produce separate video stream for each side. '
+                                    'The result is a top-down stereopair.')
 
         arg_group = parser.add_argument_group('Other options')
         arg_group.add_argument('--ffmpeg-path', type=NEStr, default='ffmpeg', help='Path to the ffmpeg executable')

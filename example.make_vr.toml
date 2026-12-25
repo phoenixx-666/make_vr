@@ -34,3 +34,4 @@ ow=4096
 oh=4096
 of="e"
 plain=false
+double=false
